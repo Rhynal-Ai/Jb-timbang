@@ -82,7 +82,7 @@ body { font-family: 'Inter', sans-serif; background-color: #f8fafc; }
 <select id="selectBulan" onchange="changeMonthSource()" class="w-full bg-slate-50 border border-slate-300 px-3 py-2 rounded-xl text-sm focus:outline-none focus:border-emerald-600 font-semibold text-emerald-700">
 <option value="https://script.google.com/macros/s/AKfycbwceOkx1KBXXM_1fALdQqbHd9EXNAJgSh0L27h5B2FspMCUVdItmtwAcqUXOjUmy2wnew/exec">Agustus 2026</option>
 <option value="https://script.google.com/macros/s/AKfycbwb4Kn7H5P0owJxAEsClOxweC_GOuwCH3xR0kbsPh5P2NiXn8HBu5pofSz405GAQndO5w/exec">September 2026</option>
-<option value="LINK_URL_WEB_APP_MARET_ANDA_DISINI">Oktober 2026 No Data</option>
+<option value="LINK_URL_WEB_APP_MARET_ANDA_DISINI">Maret 2026 No Data</option>
 <!-- Tambahkan option bulan lainnya di sini sesuai kebutuhan -->
 </select>
 </div>
@@ -405,11 +405,15 @@ async function loadDataFromSpreadsheet() {
       if (!row || row.length === 0) continue;
       let subkon = row[0] ? String(row[0]).trim() : "";
       if (!subkon || subkon.includes("<") || subkon.toUpperCase().includes("SUBKON") || subkon.toUpperCase().includes("JARAK")) continue;
+      
       let noLambung = row[1] ? String(row[1]).trim() : "-";
       let rawDateIn = row[3] ? String(row[3]).trim() : "";
       let speedVal = parseFloat(row[5]);
       let rawKlasifikasi = row[6] ? String(row[6]).trim() : "";
       let rawRisk = row[7] ? String(row[7]).trim() : "";
+
+      if (!rawDateIn || rawDateIn === "0" || rawDateIn === "1899-12-30") continue;
+
       subkonSetDynamic.add(subkon);
 
       if (currentUserType === 'subkon' && cleanStr(subkon) !== cleanStr(currentEntityName)) continue;
@@ -531,20 +535,25 @@ function cleanDateFormat(val) {
 }
 
 function parseUniversalDate(dateVal) {
-  if (!dateVal) return "";
+  if (!dateVal || dateVal === "" || dateVal === 0) return "-";
   if (!isNaN(dateVal) && Number(dateVal) > 30000) {
-    let d = new Date(Math.round((dateVal - 25569) * 86400 * 1000));
+    let d = new Date(Math.round((Number(dateVal) - 25569) * 86400 * 1000));
     return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
   }
   let strVal = String(dateVal).trim();
   if (strVal.includes('T')) strVal = strVal.split('T')[0];
-  const months = { jan: '01', feb: '02', mar: '03', apr: '04', may: '05', jun: '06', jul: '07', aug: '08', sep: '09', oct: '10', nov: '11', dec: '12' };
+  
   let parts = strVal.split(/[\/\-\s]/);
-  if (parts.length === 3 && months[parts[1].toLowerCase()]) {
-    return `${parts[2].length === 2 ? '20'+parts[2] : parts[2]}-${months[parts[1].toLowerCase()]}-${parts[0].padStart(2, '0')}`;
+  if (parts.length === 3) {
+    if (parts[0].length === 4) {
+      return strVal.substring(0, 10);
+    } else if (parts[2].length === 4) {
+      return `${parts[2]}-${parts[1].padStart(2, '0')}-${parts[0].padStart(2, '0')}`;
+    }
   }
+  
   let d = new Date(strVal);
-  if (!isNaN(d.getTime())) {
+  if (!isNaN(d.getTime()) && d.getFullYear() > 2000) {
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   }
   return strVal.substring(0, 10);
